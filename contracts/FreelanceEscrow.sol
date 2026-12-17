@@ -43,4 +43,46 @@ contract FreelanceEscrow {
     mapping(uint256 => Job) public jobs;
     mapping(uint256 => Phase[]) public phases;
     mapping(address => uint256) public pendingWithdrawals;
+
+    event JobOpened(
+        uint256 jobId,
+        address indexed client,
+        address indexed freelancer,
+        address indexed arbiter,
+        uint256 totalDeposit,
+        bytes32 descriptionHash
+    );
+    event JobAccepted(uint256 indexed jobId);
+    event PhaseSubmitted(uint256 indexed jobId, uint256 phaseIndex, bytes32 deliveryHash);
+    event PhaseApproved(uint256 indexed jobId, uint256 phaseIndex, uint256 amount);
+    event PhaseClaimed(uint256 indexed jobId, uint256 phaseIndex, uint256 amount);
+    event DisputeOpened(uint256 indexed jobId, uint256 phaseIndex);
+    event DisputeResolved(
+        uint256 indexed jobId,
+        uint256 phaseIndex,
+        uint256 freelancerAmount,
+        uint256 clientAmount
+    );
+    event DisputeExpired(uint256 indexed jobId, uint256 phaseIndex);
+    event JobCancelled(uint256 indexed jobId, uint256 refundedAmount);
+    event Withdrawal(address indexed account, uint256 amount);
+
+    error JobNotFound(uint256 jobId);
+    error NotClient();
+    error NotFreelancer();
+    error NotArbiter();
+    error NotParty();
+    error InvalidParticipants();
+    error InvalidPhases();
+    error ZeroReviewPeriod();
+    error EmptyHash();
+    error IncorrectPayment(uint256 expected);
+    error InvalidJobStatus();
+    error InvalidPhaseStatus();
+    error JobCompleted();
+    error DeadlinePassed();
+    error DeadlineNotPassed();
+    error AmountTooHigh(uint256 maxAmount);
+    error NothingToWithdraw();
+    error TransferFailed();
 }
