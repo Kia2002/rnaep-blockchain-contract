@@ -85,4 +85,32 @@ contract FreelanceEscrow {
     error AmountTooHigh(uint256 maxAmount);
     error NothingToWithdraw();
     error TransferFailed();
+
+    modifier jobExists(uint256 jobId) {
+        if (jobs[jobId].client == address(0)) {
+            revert JobNotFound(jobId);
+        }
+        _;
+    }
+
+    modifier onlyClient(uint256 jobId) {
+        if (msg.sender != jobs[jobId].client) {
+            revert NotClient();
+        }
+        _;
+    }
+
+    modifier onlyFreelancer(uint256 jobId) {
+        if (msg.sender != jobs[jobId].freelancer) {
+            revert NotFreelancer();
+        }
+        _;
+    }
+
+    modifier onlyArbiter(uint256 jobId) {
+        if (msg.sender != jobs[jobId].arbiter) {
+            revert NotArbiter();
+        }
+        _;
+    }
 }
