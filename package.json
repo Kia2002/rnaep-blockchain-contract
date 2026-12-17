@@ -5,7 +5,7 @@
   "scripts": {
     "test": "hardhat test",
     "compile": "hardhat compile",
-    "deploy:sepolia": "hardhat ignition deploy ignition/modules/Placeholder.ts --network sepolia"
+    "deploy:sepolia": "hardhat ignition deploy ignition/modules/FreelanceEscrow.ts --network sepolia"
   },
   "license": "MIT",
   "type": "module",
