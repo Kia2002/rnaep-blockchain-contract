@@ -240,6 +240,26 @@ contract FreelanceEscrow {
         emit PhaseApproved(jobId, phaseIndex, phase.amount);
     }
 
+    function claimPhase(uint256 jobId) external jobExists(jobId) onlyFreelancer(jobId) {
+        Job storage job = jobs[jobId];
+        if (job.currentPhase == phases[jobId].length) {
+            revert JobCompleted();
+        }
+        uint256 phaseIndex = job.currentPhase;
+        Phase storage phase = phases[jobId][phaseIndex];
+        if (phase.status != PhaseStatus.Submitted) {
+            revert InvalidPhaseStatus();
+        }
+        // openDispute uses <=, so at no moment both or neither action is allowed
+        if (block.timestamp <= phase.submittedAt + job.reviewPeriod) {
+            revert DeadlineNotPassed();
+        }
+
+        _completePhase(jobId, PhaseStatus.Released, phase.amount);
+
+        emit PhaseClaimed(jobId, phaseIndex, phase.amount);
+    }
+
     function _completePhase(
         uint256 jobId,
         PhaseStatus finalStatus,
