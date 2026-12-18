@@ -222,4 +222,19 @@ contract FreelanceEscrow {
 
         emit PhaseSubmitted(jobId, job.currentPhase, deliveryHash);
     }
+
+    function _completePhase(
+        uint256 jobId,
+        PhaseStatus finalStatus,
+        uint256 freelancerAmount
+    ) private {
+        Job storage job = jobs[jobId];
+        Phase storage phase = phases[jobId][job.currentPhase];
+
+        phase.status = finalStatus;
+        pendingWithdrawals[job.freelancer] += freelancerAmount;
+        // the client gets the rest, so the phase is always split exactly (I2)
+        pendingWithdrawals[job.client] += phase.amount - freelancerAmount;
+        job.currentPhase++;
+    }
 }
