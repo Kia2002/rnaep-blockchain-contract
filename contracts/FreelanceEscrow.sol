@@ -183,4 +183,16 @@ contract FreelanceEscrow {
         emit JobOpened(jobId, msg.sender, freelancer, arbiter, msg.value, descriptionHash);
         return jobId;
     }
+
+    function acceptJob(uint256 jobId) external jobExists(jobId) onlyFreelancer(jobId) {
+        Job storage job = jobs[jobId];
+        if (job.status != JobStatus.Open) {
+            revert InvalidJobStatus();
+        }
+
+        job.status = JobStatus.Active;
+        pendingWithdrawals[job.arbiter] += job.arbiterFee;
+
+        emit JobAccepted(jobId);
+    }
 }
