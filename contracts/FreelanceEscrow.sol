@@ -223,6 +223,23 @@ contract FreelanceEscrow {
         emit PhaseSubmitted(jobId, job.currentPhase, deliveryHash);
     }
 
+    // no job status check: a submitted phase must still be paid after the job is cancelled
+    function approvePhase(uint256 jobId) external jobExists(jobId) onlyClient(jobId) {
+        Job storage job = jobs[jobId];
+        if (job.currentPhase == phases[jobId].length) {
+            revert JobCompleted();
+        }
+        uint256 phaseIndex = job.currentPhase;
+        Phase storage phase = phases[jobId][phaseIndex];
+        if (phase.status != PhaseStatus.Submitted) {
+            revert InvalidPhaseStatus();
+        }
+
+        _completePhase(jobId, PhaseStatus.Released, phase.amount);
+
+        emit PhaseApproved(jobId, phaseIndex, phase.amount);
+    }
+
     function _completePhase(
         uint256 jobId,
         PhaseStatus finalStatus,
