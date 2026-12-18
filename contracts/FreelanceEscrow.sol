@@ -113,4 +113,74 @@ contract FreelanceEscrow {
         }
         _;
     }
+
+    function openJob(
+        address freelancer,
+        address arbiter,
+        uint256 arbiterFee,
+        uint256 disputeFee,
+        uint256 reviewPeriod,
+        bytes32 descriptionHash,
+        uint256[] calldata amounts
+    ) external payable returns (uint256) {
+        if (
+            freelancer == address(0) ||
+            arbiter == address(0) ||
+            freelancer == msg.sender ||
+            arbiter == msg.sender ||
+            freelancer == arbiter
+        ) {
+            revert InvalidParticipants();
+        }
+        if (amounts.length == 0 || amounts.length > MAX_PHASES) {
+            revert InvalidPhases();
+        }
+        if (reviewPeriod == 0) {
+            revert ZeroReviewPeriod();
+        }
+        if (descriptionHash == bytes32(0)) {
+            revert EmptyHash();
+        }
+
+        uint256 total = 0;
+        for (uint256 i = 0; i < amounts.length; i++) {
+            if (amounts[i] == 0) {
+                revert InvalidPhases();
+            }
+            total += amounts[i];
+        }
+        if (msg.value != total + arbiterFee) {
+            revert IncorrectPayment(total + arbiterFee);
+        }
+
+        jobCount++;
+        uint256 jobId = jobCount;
+
+        jobs[jobId] = Job({
+            client: msg.sender,
+            freelancer: freelancer,
+            arbiter: arbiter,
+            arbiterFee: arbiterFee,
+            disputeFee: disputeFee,
+            reviewPeriod: reviewPeriod,
+            descriptionHash: descriptionHash,
+            currentPhase: 0,
+            status: JobStatus.Open
+        });
+
+        for (uint256 i = 0; i < amounts.length; i++) {
+            phases[jobId].push(
+                Phase({
+                    amount: amounts[i],
+                    deliveryHash: bytes32(0),
+                    submittedAt: 0,
+                    disputedAt: 0,
+                    status: PhaseStatus.Pending
+                })
+            );
+        }
+
+        emit JobOpened(jobId, msg.sender, freelancer, arbiter, msg.value, descriptionHash);
+        return jobId;
+    }
 }
