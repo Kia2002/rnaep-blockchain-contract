@@ -195,4 +195,31 @@ contract FreelanceEscrow {
 
         emit JobAccepted(jobId);
     }
+
+    function submitPhase(uint256 jobId, bytes32 deliveryHash)
+        external
+        jobExists(jobId)
+        onlyFreelancer(jobId)
+    {
+        Job storage job = jobs[jobId];
+        if (job.status != JobStatus.Active) {
+            revert InvalidJobStatus();
+        }
+        if (job.currentPhase == phases[jobId].length) {
+            revert JobCompleted();
+        }
+        Phase storage phase = phases[jobId][job.currentPhase];
+        if (phase.status != PhaseStatus.Pending) {
+            revert InvalidPhaseStatus();
+        }
+        if (deliveryHash == bytes32(0)) {
+            revert EmptyHash();
+        }
+
+        phase.status = PhaseStatus.Submitted;
+        phase.deliveryHash = deliveryHash;
+        phase.submittedAt = block.timestamp;
+
+        emit PhaseSubmitted(jobId, job.currentPhase, deliveryHash);
+    }
 }
