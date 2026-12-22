@@ -311,6 +311,30 @@ contract FreelanceEscrow {
         emit DisputeResolved(jobId, phaseIndex, freelancerAmount, phase.amount - freelancerAmount);
     }
 
+    function closeExpiredDispute(uint256 jobId) external jobExists(jobId) {
+        Job storage job = jobs[jobId];
+        if (msg.sender != job.client && msg.sender != job.freelancer) {
+            revert NotParty();
+        }
+        if (job.currentPhase == phases[jobId].length) {
+            revert JobCompleted();
+        }
+        uint256 phaseIndex = job.currentPhase;
+        Phase storage phase = phases[jobId][phaseIndex];
+        if (phase.status != PhaseStatus.Disputed) {
+            revert InvalidPhaseStatus();
+        }
+        if (block.timestamp <= phase.disputedAt + job.reviewPeriod) {
+            revert DeadlineNotPassed();
+        }
+
+        pendingWithdrawals[job.client] += job.disputeFee;
+        // integer division: for an odd amount the extra wei goes to the client
+        _completePhase(jobId, PhaseStatus.Resolved, phase.amount / 2);
+
+        emit DisputeExpired(jobId, phaseIndex);
+    }
+
     function _completePhase(
         uint256 jobId,
         PhaseStatus finalStatus,
