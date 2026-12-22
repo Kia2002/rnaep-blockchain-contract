@@ -335,6 +335,35 @@ contract FreelanceEscrow {
         emit DisputeExpired(jobId, phaseIndex);
     }
 
+    function cancelJob(uint256 jobId) external jobExists(jobId) onlyClient(jobId) {
+        Job storage job = jobs[jobId];
+        if (job.status == JobStatus.Cancelled) {
+            revert InvalidJobStatus();
+        }
+        if (job.currentPhase == phases[jobId].length) {
+            revert JobCompleted();
+        }
+
+        uint256 refund = 0;
+        // a submitted or disputed current phase is skipped and finishes normally
+        for (uint256 i = job.currentPhase; i < phases[jobId].length; i++) {
+            Phase storage phase = phases[jobId][i];
+            if (phase.status == PhaseStatus.Pending) {
+                phase.status = PhaseStatus.Refunded;
+                refund += phase.amount;
+            }
+        }
+        // the arbiter is paid only once the freelancer accepts the job
+        if (job.status == JobStatus.Open) {
+            refund += job.arbiterFee;
+        }
+
+        job.status = JobStatus.Cancelled;
+        pendingWithdrawals[job.client] += refund;
+
+        emit JobCancelled(jobId, refund);
+    }
+
     function _completePhase(
         uint256 jobId,
         PhaseStatus finalStatus,
