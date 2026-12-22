@@ -3,9 +3,7 @@
   "version": "1.0.0",
   "description": "RNAEP domaci 3: pametni ugovor",
   "scripts": {
-    "test": "hardhat test",
-    "compile": "hardhat compile",
-    "deploy:sepolia": "hardhat ignition deploy ignition/modules/FreelanceEscrow.ts --network sepolia"
+    "compile": "hardhat compile"
   },
   "license": "MIT",
   "type": "module",
