@@ -223,7 +223,6 @@ contract FreelanceEscrow {
         emit PhaseSubmitted(jobId, job.currentPhase, deliveryHash);
     }
 
-    // no job status check: a submitted phase must still be paid after the job is cancelled
     function approvePhase(uint256 jobId) external jobExists(jobId) onlyClient(jobId) {
         Job storage job = jobs[jobId];
         if (job.currentPhase == phases[jobId].length) {
@@ -250,7 +249,6 @@ contract FreelanceEscrow {
         if (phase.status != PhaseStatus.Submitted) {
             revert InvalidPhaseStatus();
         }
-        // openDispute uses <=, so at no moment both or neither action is allowed
         if (block.timestamp <= phase.submittedAt + job.reviewPeriod) {
             revert DeadlineNotPassed();
         }
@@ -297,7 +295,6 @@ contract FreelanceEscrow {
         if (phase.status != PhaseStatus.Disputed) {
             revert InvalidPhaseStatus();
         }
-        // closeExpiredDispute uses <=, same split as openDispute and claimPhase
         if (block.timestamp > phase.disputedAt + job.reviewPeriod) {
             revert DeadlinePassed();
         }
@@ -329,7 +326,6 @@ contract FreelanceEscrow {
         }
 
         pendingWithdrawals[job.client] += job.disputeFee;
-        // integer division: for an odd amount the extra wei goes to the client
         _completePhase(jobId, PhaseStatus.Resolved, phase.amount / 2);
 
         emit DisputeExpired(jobId, phaseIndex);
@@ -345,7 +341,6 @@ contract FreelanceEscrow {
         }
 
         uint256 refund = 0;
-        // a submitted or disputed current phase is skipped and finishes normally
         for (uint256 i = job.currentPhase; i < phases[jobId].length; i++) {
             Phase storage phase = phases[jobId][i];
             if (phase.status == PhaseStatus.Pending) {
@@ -353,7 +348,6 @@ contract FreelanceEscrow {
                 refund += phase.amount;
             }
         }
-        // the arbiter is paid only once the freelancer accepts the job
         if (job.status == JobStatus.Open) {
             refund += job.arbiterFee;
         }
@@ -362,6 +356,21 @@ contract FreelanceEscrow {
         pendingWithdrawals[job.client] += refund;
 
         emit JobCancelled(jobId, refund);
+    }
+
+    function withdraw() external {
+        uint256 amount = pendingWithdrawals[msg.sender];
+        if (amount == 0) {
+            revert NothingToWithdraw();
+        }
+
+        pendingWithdrawals[msg.sender] = 0;
+        emit Withdrawal(msg.sender, amount);
+
+        (bool success, ) = payable(msg.sender).call{value: amount}("");
+        if (!success) {
+            revert TransferFailed();
+        }
     }
 
     function _completePhase(
@@ -374,7 +383,6 @@ contract FreelanceEscrow {
 
         phase.status = finalStatus;
         pendingWithdrawals[job.freelancer] += freelancerAmount;
-        // the client gets the rest, so the phase is always split exactly (I2)
         pendingWithdrawals[job.client] += phase.amount - freelancerAmount;
         job.currentPhase++;
     }
